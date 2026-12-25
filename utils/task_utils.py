@@ -1,5 +1,7 @@
+from functools import wraps
 from typing import Dict, List
 from .sse_utils import push_to_session
+from common.logging.logger import logger
 
 # ---------------------------
 # 内存态任务追踪（单进程）
@@ -106,6 +108,25 @@ def add_done_task(task_id: str, node_name: str, is_stream: bool = False) -> None
 
     if is_stream:
         task_push_queue(task_id)
+
+
+def node_task(node_name: str, is_stream: bool = False):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(stage, *args, **kwargs):
+            task_id = stage.get("task_id")
+            if task_id:
+                add_running_task(task_id, node_name, is_stream)
+            else:
+                logger.warning(f"[{node_name}] 未获取到 task_id，跳过任务进度追踪")
+            result = func(stage, *args, **kwargs)
+            if task_id:
+                add_running_task(task_id, node_name, is_stream)
+            else:
+                logger.warning(f"[{node_name}] 未获取到 task_id，跳过任务进度追踪")
+            return result
+        return wrapper
+    return decorator
 
 
 def set_task_result(task_id: str, key: str, value: str) -> None:
