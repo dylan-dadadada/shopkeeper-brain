@@ -121,7 +121,7 @@ def node_task(node_name: str, is_stream: bool = False):
                 logger.warning(f"[{node_name}] 未获取到 task_id，跳过任务进度追踪")
             result = func(stage, *args, **kwargs)
             if task_id:
-                add_running_task(task_id, node_name, is_stream)
+                add_done_task(task_id, node_name, is_stream)
             else:
                 logger.warning(f"[{node_name}] 未获取到 task_id，跳过任务进度追踪")
             return result
